@@ -67,10 +67,17 @@ jobs:
       - name: Setup
         run: dart setup.dart android --arch arm64 --env stable -v
 
-      - name: Rename APK with version
+      - name: Read version
+        id: ver
         run: |
           VERSION=$(grep '^version:' pubspec.yaml | sed 's/version:[[:space:]]*//' | cut -d'+' -f1)
-          echo "Version: $VERSION"
+          echo "value=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Version: ${VERSION}"
+
+      - name: Rename APK with version
+        env:
+          VERSION: ${{ steps.ver.outputs.value }}
+        run: |
           cd ./dist
           for f in *.apk; do
             [ -e "$f" ] || continue
@@ -81,7 +88,7 @@ jobs:
       - name: Upload
         uses: actions/upload-artifact@v4
         with:
-          name: artifact-android
+          name: FlClash-${{ steps.ver.outputs.value }}-mono-light-arm64-v8a
           path: ./dist
           overwrite: true
 
@@ -95,7 +102,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           path: ./dist/
-          pattern: artifact-*
+          pattern: FlClash-*
           merge-multiple: true
 
       - name: Generate sha256
@@ -107,4 +114,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: ./dist/*
-          body: 'Modified build: mono light theme, arm64-v8a only, debug signed.'
+          body: |
+            ## 更新说明
+
+            - 主题：mono light 浅色主题
+            - 网络速度卡片动画：恢复为原版效果
+            - 架构：仅 arm64-v8a（适用于 arm64 设备）
+            - 签名：固定签名密钥，后续版本可直接覆盖安装
+            - 首次安装提示：本版本签名与旧版调试签名不同，请先卸载旧版再安装；之后可直接覆盖更新
