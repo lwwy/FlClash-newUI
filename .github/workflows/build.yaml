@@ -65,6 +65,17 @@ jobs:
       - name: Setup
         run: dart setup.dart android --arch arm64 --env stable -v
 
+      - name: Rename APK with version
+        run: |
+          VERSION=$(grep '^version:' pubspec.yaml | sed 's/version:[[:space:]]*//' | cut -d'+' -f1)
+          echo "Version: $VERSION"
+          cd ./dist
+          for f in *.apk; do
+            [ -e "$f" ] || continue
+            mv "$f" "FlClash-${VERSION}-mono-light-arm64-v8a.apk"
+          done
+          ls -la
+
       - name: Upload
         uses: actions/upload-artifact@v4
         with:
