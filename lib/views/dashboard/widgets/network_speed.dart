@@ -80,7 +80,6 @@ class _NetworkSpeedState extends State<NetworkSpeed> {
                         16,
                       ).copyWith(bottom: 0, left: 0, right: 0),
                       child: LineChart(
-                        duration: const Duration(milliseconds: 1000),
                         gradient: true,
                         color: Theme.of(context).colorScheme.primary,
                         points: _getPoints(traffics),

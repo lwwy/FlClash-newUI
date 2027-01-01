@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:fl_clash/common/color.dart';
 import 'package:flutter/material.dart';
 
@@ -19,7 +21,7 @@ class LineChart extends StatefulWidget {
     this.gradient = false,
     required this.points,
     required this.color,
-    this.duration = const Duration(milliseconds: 1000),
+    this.duration = Duration.zero,
   });
 
   @override
@@ -30,49 +32,27 @@ class _LineChartState extends State<LineChart>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   List<Point> _points = [];
+
+  List<Point> _prevRenderPoints = [];
   List<Point> _currentRenderPoints = [];
-  DateTime? _lastUpdate;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: widget.duration,
-    )..value = 1;
+    _controller = AnimationController(vsync: this, duration: widget.duration);
     _points = widget.points;
     _currentRenderPoints = _getRenderPoints(_points);
+    _prevRenderPoints = _currentRenderPoints;
   }
 
   @override
   void didUpdateWidget(LineChart oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.points != _points) {
-      final prevLength = _points.length;
       _points = widget.points;
+      _prevRenderPoints = _currentRenderPoints;
       _currentRenderPoints = _getRenderPoints(_points);
-      // 仅在滑动窗口已满并向前推进时做水平位移插值；
-      // 窗口增长或清空重来时直接重绘，不叠加位移造成挤压。
-      final isWindowAdvancing = prevLength == _points.length && prevLength > 2;
-      if (isWindowAdvancing && widget.duration > Duration.zero) {
-        final now = DateTime.now();
-        final baseMs = widget.duration.inMilliseconds;
-        final elapsed = _lastUpdate == null
-            ? baseMs
-            : now.difference(_lastUpdate!).inMilliseconds;
-        _lastUpdate = now;
-        // 按真实采样间隔对齐匀速滚动时长，两次采样之间连续滑动、无停顿段。
-        _controller.duration = Duration(
-          milliseconds: elapsed.clamp(
-            (baseMs * 0.6).round(),
-            (baseMs * 1.4).round(),
-          ),
-        );
-        _controller.forward(from: 0);
-      } else {
-        _controller.value = 1;
-        _lastUpdate = DateTime.now();
-      }
+      _controller.forward(from: 0);
     }
   }
 
@@ -114,6 +94,7 @@ class _LineChartState extends State<LineChart>
           builder: (_, _) {
             return CustomPaint(
               painter: LineChartPainter(
+                prevRenderPoints: _prevRenderPoints,
                 currentRenderPoints: _currentRenderPoints,
                 progress: _controller.value,
                 gradient: widget.gradient,
@@ -132,6 +113,7 @@ class _LineChartState extends State<LineChart>
 }
 
 class LineChartPainter extends CustomPainter {
+  final List<Point> prevRenderPoints;
   final List<Point> currentRenderPoints;
   final double progress;
   final Color color;
@@ -145,6 +127,7 @@ class LineChartPainter extends CustomPainter {
   Color? _cachedShaderColor;
 
   LineChartPainter({
+    required this.prevRenderPoints,
     required this.currentRenderPoints,
     required this.progress,
     required this.color,
@@ -162,15 +145,24 @@ class LineChartPainter extends CustomPainter {
     if (currentRenderPoints.isEmpty) return [];
 
     final length = currentRenderPoints.length;
-    if (length < 2) return currentRenderPoints;
-
-    // 只对整条曲线做水平位移：从右偏一格匀速滑回原位，纵坐标不变。
-    final shift = (1 - t) / (length - 1);
     final result = <Point>[];
 
     for (var i = 0; i < length; i++) {
-      final point = currentRenderPoints[i];
-      result.add(Point(point.x + shift, point.y));
+      if (i > prevRenderPoints.length - 1) {
+        result.add(currentRenderPoints[i]);
+      } else {
+        final x = lerpDouble(
+          prevRenderPoints[i].x,
+          currentRenderPoints[i].x,
+          t,
+        )!;
+        final y = lerpDouble(
+          prevRenderPoints[i].y,
+          currentRenderPoints[i].y,
+          t,
+        )!;
+        result.add(Point(x, y));
+      }
     }
 
     return result;
@@ -229,9 +221,6 @@ class LineChartPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (currentRenderPoints.isEmpty) return;
 
-    canvas.save();
-    canvas.clipRect(Offset.zero & size);
-
     const strokeWidth = 2.0;
     final chartSize = Size(size.width, size.height * 0.7);
     final path = _getAnimatedPath(chartSize);
@@ -247,12 +236,12 @@ class LineChartPainter extends CustomPainter {
     }
 
     canvas.drawPath(path, _strokePaint);
-    canvas.restore();
   }
 
   @override
   bool shouldRepaint(covariant LineChartPainter oldDelegate) {
     return oldDelegate.progress != progress ||
+        oldDelegate.prevRenderPoints != prevRenderPoints ||
         oldDelegate.currentRenderPoints != currentRenderPoints ||
         oldDelegate.color != color ||
         oldDelegate.gradient != gradient;
