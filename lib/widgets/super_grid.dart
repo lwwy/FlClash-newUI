@@ -32,7 +32,6 @@ class SuperGrid extends StatefulWidget {
 
 class SuperGridState extends State<SuperGrid> with TickerProviderStateMixin {
   static const _reorderDuration = Duration(milliseconds: 420);
-  static const _shakeDuration = Duration(milliseconds: 480);
   static const _reorderCurve = Cubic(0.22, 0.72, 0.24, 1.08);
 
   late final ValueNotifier<List<GridItem>> _childrenNotifier;
@@ -71,7 +70,6 @@ class SuperGridState extends State<SuperGrid> with TickerProviderStateMixin {
   late AnimationController _fakeDragWidgetController;
   Animation<Offset>? _fakeDragWidgetAnimation;
 
-  late AnimationController _shakeController;
   Rect _dragRect = Rect.zero;
   Scrollable? _scrollable;
   bool _isDragging = false;
@@ -130,11 +128,6 @@ class SuperGridState extends State<SuperGrid> with TickerProviderStateMixin {
     _itemContexts = List.filled(length, null);
 
     _fakeDragWidgetController = AnimationController.unbounded(vsync: this);
-
-    _shakeController = AnimationController(
-      vsync: this,
-      duration: _shakeDuration,
-    )..repeat();
 
     _transformController = AnimationController(
       vsync: this,
@@ -446,18 +439,6 @@ class SuperGridState extends State<SuperGrid> with TickerProviderStateMixin {
     );
   }
 
-  Widget _buildShake(Widget child, int index) {
-    return AnimatedBuilder(
-      animation: _shakeController,
-      builder: (_, child) {
-        final phase = index * pi / 2;
-        final angle = sin(_shakeController.value * 2 * pi + phase) * 0.01;
-        return Transform.rotate(angle: angle, child: child!);
-      },
-      child: child,
-    );
-  }
-
   Widget _buildDraggable({
     required Widget childWhenDragging,
     required Widget feedback,
@@ -493,14 +474,11 @@ class SuperGridState extends State<SuperGrid> with TickerProviderStateMixin {
           if (dragIndex == index) {
             return child!;
           }
-          return _buildShake(
-            _DeletableContainer(
-              onDelete: () {
-                _handleDelete(index);
-              },
-              child: child!,
-            ),
-            index,
+          return _DeletableContainer(
+            onDelete: () {
+              _handleDelete(index);
+            },
+            child: child!,
           );
         },
         child: target,
@@ -620,7 +598,6 @@ class SuperGridState extends State<SuperGrid> with TickerProviderStateMixin {
     _transformAnimationMap.clear();
     _fakeDragWidgetAnimation = null;
     _fakeDragWidgetController.dispose();
-    _shakeController.dispose();
     _transformController.dispose();
     _dragWidgetSizeNotifier.dispose();
     _dragIndexNotifier.dispose();

@@ -158,28 +158,6 @@ class HiddenItem extends ConsumerWidget {
   }
 }
 
-class AnimateTabItem extends ConsumerWidget {
-  const AnimateTabItem({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final appLocalizations = context.appLocalizations;
-    final isAnimateToPage = ref.watch(
-      appSettingProvider.select((state) => state.isAnimateToPage),
-    );
-    return ListItem.toggle(
-      title: Text(appLocalizations.tabAnimation),
-      subtitle: Text(appLocalizations.tabAnimationDesc),
-      value: isAnimateToPage,
-      onChanged: (value) {
-        ref
-            .read(appSettingProvider.notifier)
-            .update((state) => state.copyWith(isAnimateToPage: value));
-      },
-    );
-  }
-}
-
 class OpenLogsItem extends ConsumerWidget {
   const OpenLogsItem({super.key});
 
@@ -259,7 +237,6 @@ class ApplicationSettingView extends StatelessWidget {
       ],
       const AutoRunItem(),
       if (system.isAndroid) ...[const HiddenItem()],
-      const AnimateTabItem(),
       const OpenLogsItem(),
       const CloseConnectionsItem(),
       const UsageItem(),

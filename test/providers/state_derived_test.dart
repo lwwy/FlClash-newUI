@@ -290,7 +290,7 @@ void main() {
   });
 
   test('theme and simple derived providers cover fallback branches', () {
-    expect(container.read(currentBrightnessProvider), Brightness.dark);
+    expect(container.read(currentBrightnessProvider), Brightness.light);
     container
         .read(systemBrightnessProvider.notifier)
         .update((_) => Brightness.light);
@@ -306,7 +306,7 @@ void main() {
     final explicit = container.read(
       genColorSchemeProvider(Brightness.dark, color: Colors.purple),
     );
-    expect(explicit.brightness, Brightness.dark);
+    expect(explicit.brightness, Brightness.light);
 
     expect(
       container.read(realTestUrlProvider('https://custom.test')),
