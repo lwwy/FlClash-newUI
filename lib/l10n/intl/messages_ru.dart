@@ -1039,10 +1039,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "Прикрепить HTTP-прокси к VpnService",
     ),
     "tab": MessageLookupByLibrary.simpleMessage("Вкладка"),
-    "tabAnimation": MessageLookupByLibrary.simpleMessage("Анимация вкладок"),
-    "tabAnimationDesc": MessageLookupByLibrary.simpleMessage(
-      "Действительно только в мобильном виде",
-    ),
     "tapToAuthorize": MessageLookupByLibrary.simpleMessage(
       "Нажмите, чтобы разрешить",
     ),

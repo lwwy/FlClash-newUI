@@ -1,15 +1,12 @@
 import 'package:collection/collection.dart';
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/enum/enum.dart';
-import 'package:fl_clash/providers/app.dart';
 import 'package:fl_clash/state.dart';
 import 'package:fl_clash/widgets/inherited.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'card.dart';
 import 'input.dart';
-import 'open_container.dart';
 import 'scaffold.dart';
 import 'sheet.dart';
 
@@ -351,37 +348,20 @@ class ListItem<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     switch (_action) {
       case final _OpenAction openDelegate:
-        final child = openDelegate.widget;
-        final onChanged = openDelegate.onChanged;
-        return OpenContainer<dynamic>(
-          closedBuilder: (context, action) {
-            Future<void> openAction() async {
-              final isMobile = globalState.container.read(isMobileViewProvider);
-              if (!isMobile || kDebugMode) {
-                final res = await showExtend(
-                  context,
-                  props: ExtendProps(
-                    blur: openDelegate.blur,
-                    maxWidth: openDelegate.maxWidth,
-                    forceFull: openDelegate.forceFull,
-                  ),
-                  builder: (_) {
-                    return child;
-                  },
-                );
-                if (onChanged != null) {
-                  onChanged(res);
-                }
-                return;
-              }
-              action();
-            }
-
-            return _buildListTile(onTap: openAction);
-          },
-          onClosed: onChanged,
-          openBuilder: (_, action) {
-            return child;
+        return _buildListTile(
+          onTap: () async {
+            final res = await showExtend(
+              context,
+              props: ExtendProps(
+                blur: openDelegate.blur,
+                maxWidth: openDelegate.maxWidth,
+                forceFull: openDelegate.forceFull,
+              ),
+              builder: (_) {
+                return openDelegate.widget;
+              },
+            );
+            openDelegate.onChanged?.call(res);
           },
         );
       case final _NextAction nextDelegate:

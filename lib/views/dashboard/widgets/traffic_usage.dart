@@ -82,6 +82,7 @@ class TrafficUsage extends StatelessWidget {
                             AspectRatio(
                               aspectRatio: 1,
                               child: DonutChart(
+                                duration: const Duration(milliseconds: 200),
                                 data: [
                                   DonutChartData(
                                     value: upTotalTrafficValue.toDouble(),
