@@ -123,5 +123,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api -X PATCH "repos/${{ github.repository }}/releases/tags/${{ github.ref_name }}" \
+          ID=""
+          for i in $(seq 1 10); do
+            ID=$(gh api "repos/${{ github.repository }}/releases?per_page=20" \
+              --jq ".[] | select(.tag_name == \"${{ github.ref_name }}\") | .id" | head -1)
+            [ -n "$ID" ] && break
+            sleep 4
+          done
+          if [ -z "$ID" ]; then
+            echo "Release not found for ${{ github.ref_name }}" >&2
+            exit 1
+          fi
+          gh api -X PATCH "repos/${{ github.repository }}/releases/${ID}" \
             -f body="$(cat .github/release-notes.md)" > /dev/null
+          echo "Release notes synced"
