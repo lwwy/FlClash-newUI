@@ -727,3 +727,5 @@ jobs:
         run: |
           gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" | jq -s add > releases.json
           dart tool/publish.dart prune "$TAG" --releases releases.json
+
+# workflow registered for tag builds
