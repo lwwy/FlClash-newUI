@@ -68,11 +68,13 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            // Keep the .dev applicationId for every build so that CI packages
+            // can always be installed over the previous ones.
+            applicationIdSuffix = ".dev"
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             } else {
                 signingConfig = signingConfigs.getByName("debug")
-                applicationIdSuffix = ".dev"
             }
 
             proguardFiles(
